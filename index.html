@@ -38,9 +38,8 @@
   h2 { font-size: clamp(2.25rem, 4.2vw, 3.5rem); margin-bottom: .9rem; }
   p { color: var(--dim); max-width: 34em; }
   p + p { margin-top: 1rem; }
-  /* the section number, set like the boulder numbers on a competition wall: M1, M2 ... */
+  /* a small heading above each panel's title */
   .label { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .9rem; font-size: .8125rem; font-weight: 600; color: var(--dim); }
-  .label b { font-stretch: 75%; font-weight: 800; font-size: 1.125rem; color: var(--ink); }
   .stamp { display: inline-block; margin-top: 1.25rem; padding: .2rem .5rem; border: 2px solid var(--ink); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); rotate: -2deg; }
   .cue { margin-top: 2rem; font-size: .8125rem; font-weight: 600; color: var(--ink); }
   /* the facts for each hold */
@@ -54,7 +53,14 @@
   figcaption { margin-top: .4rem; font-size: .75rem; color: var(--dim); }
   .more { display: inline-block; margin-top: 1rem; font-weight: 600; font-size: .9375rem; }
 
-  @keyframes rise { from { opacity: 0; translate: 0 1rem; } }
+  /* In a wide window each panel holds still in the middle of the screen for a stretch of scrolling, while the climber moves behind it. */
+  @media (min-width: 640px) and (min-aspect-ratio: 9/10) {
+    section { min-height: 190svh; align-content: start; }
+    #the-dyno, #contact { min-height: 220svh; }
+    .copy { position: sticky; top: 50svh; translate: 0 -50%; }
+  }
+
+  @keyframes rise { from { opacity: 0; } } /* opacity only: the wide layout uses translate to centre the pinned panel */
   @keyframes sink { to { opacity: 0; } }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
@@ -90,7 +96,7 @@
 <main>
   <section id="top">
     <div class="copy">
-      <p class="label"><b>S</b>Start</p>
+      <p class="label">Start</p>
       <h1>han he</h1>
       <p>i'm a student at western university who climbs, follows markets, and folds proteins in a browser. every hold on this boulder is something i've done. the jump near the top is the one i'm still working on.</p>
       <p class="cue">scroll to climb ↓</p>
@@ -99,7 +105,7 @@
 
   <section id="school">
     <div class="copy">
-      <p class="label"><b>M1</b>School</p>
+      <p class="label">School</p>
       <h2>western university.</h2>
       <p>where i'm studying medical science.</p>
       <dl>
@@ -113,7 +119,7 @@
 
   <section id="markets">
     <div class="copy">
-      <p class="label"><b>M2</b>Finance and trading</p>
+      <p class="label">Finance and trading</p>
       <h2>markets.</h2>
       <p>a price chart is a route you can't preview. i enjoy finance and trading for the same reason i like a hard problem: read what's in front of you, pick a line, find out if you were right.</p>
     </div>
@@ -121,7 +127,7 @@
 
   <section id="climbing">
     <div class="copy">
-      <p class="label"><b>M3</b>Climbing</p>
+      <p class="label">Climbing</p>
       <h2>bouldering.</h2>
       <p>short climbs, no rope, all problem-solving. fall off, look again, change one thing, try again. it's why this page is a boulder, so here is the vocabulary:</p>
       <dl>
@@ -139,7 +145,7 @@
         <img src="previews/study-timer.jpg" alt="the study timer app: subject buttons, start and stop, and a large clock" loading="lazy" style="object-position: center">
         <figcaption>The timer at rest. It needs its database to count.</figcaption>
       </figure>
-      <p class="label"><b>M4</b>Project</p>
+      <p class="label">Project</p>
       <h2>study timer.</h2>
       <p>a start/stop timer that logs every study session to a database, so i can see where my study time actually goes.</p>
       <dl>
@@ -157,7 +163,7 @@
         <img src="previews/last-departure.jpg" alt="the last departure storefront: a white t-shirt under the shop name and a shop now button" loading="lazy" style="object-position: center">
         <figcaption>The storefront.</figcaption>
       </figure>
-      <p class="label"><b>M5</b>Project</p>
+      <p class="label">Project</p>
       <h2>last departure.</h2>
       <p>an online shop, built from the ground up: a storefront, product pages, a cart, and accounts you can sign in to.</p>
       <dl>
@@ -175,7 +181,7 @@
         <img src="previews/folding-lab.jpg" alt="the folding lab: a list of test proteins beside a 3D model of Trp-cage folded over its real structure" loading="lazy" style="object-position: top left">
         <figcaption>Trp-cage folded by the lab, laid over its real structure.</figcaption>
       </figure>
-      <p class="label"><b>M6</b>Project</p>
+      <p class="label">Project</p>
       <h2>Cα folding lab.</h2>
       <p>a protein-folding lab that runs entirely in the browser: it folds a chain of Cα beads with Langevin dynamics, guided by a small neural network, then scores the result against the real structure. it's the project i've put the most into.</p>
       <dl>
@@ -189,7 +195,7 @@
 
   <section id="the-dyno">
     <div class="copy">
-      <p class="label"><b>M7</b>Aspirations</p>
+      <p class="label">Aspirations</p>
       <h2>medical school.</h2>
       <p>the goal i'm working toward. on the wall it's the dyno: the one move you can't reach statically.</p>
       <p class="stamp">project · not sent yet</p>
@@ -198,7 +204,7 @@
 
   <section id="contact">
     <div class="copy">
-      <p class="label"><b>Top</b>Contact</p>
+      <p class="label">Contact</p>
       <h2>say hi.</h2>
       <p>if you want to talk proteins, markets, or climbing, i'm on github.</p>
       <a class="more" href="https://github.com/Han5332">github.com/Han5332</a>

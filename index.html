@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>han he</title>
+<meta name="description" content="han he: student at Western University. A personal site drawn as a competition boulder, one hold per accomplishment, with a dyno to the top.">
+<style>
+  /* One palette for the page and the boulder: wall grey, ink, and the blue of the holds. */
+  :root { --accent: #1f6fd6; --bg: #d6d8da; --card: #e4e5e7; --ink: #111114; --dim: #474950; --line: #1111142b; --gutter: clamp(1.5rem, 5vw, 5rem); color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  /* the whole page is the climbing wall: a grid of bolt holes that moves with the camera (--pan-x, --pan-y) */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -2;
+    background: radial-gradient(circle, #0000003d 1.2px, transparent 1.7px) var(--pan-x, 0px) var(--pan-y, 0px) / 28px 28px; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+
+  a { color: inherit; text-decoration: none; }
+  a:hover, dd a { text-decoration: underline 2px var(--accent); text-underline-offset: 4px; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  /* a floating bar, the same card surface as the text panels */
+  nav { position: fixed; top: .75rem; inset-inline: var(--gutter); z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: .8125rem; font-weight: 600; }
+  nav span { display: flex; gap: clamp(.75rem, 2.5vw, 1.5rem); }
+  nav span a { color: var(--dim); }
+  nav span a:hover { color: var(--ink); }
+
+  section { min-height: 100svh; display: grid; align-content: center; padding: 6rem var(--gutter); }
+  #the-dyno, #contact { min-height: 150svh; } /* more scrolling room for the jump and the finish */
+  /* every block of text sits on the same card */
+  .copy { max-width: min(30rem, 38vw); padding: clamp(1.25rem, 2.4vw, 2rem); border: 1px solid var(--line); border-radius: 20px; background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 12px 32px -18px #0000004d; }
+
+  h1, h2 { font-weight: 700; letter-spacing: -.045em; line-height: .98; text-wrap: balance; }
+  h1 { font-size: clamp(3.25rem, 8.5vw, 7.5rem); letter-spacing: -.06em; line-height: .9; margin-bottom: 1.25rem; white-space: nowrap; }
+  h2 { font-size: clamp(2rem, 3.8vw, 3.25rem); margin-bottom: 1rem; }
+  p { color: var(--dim); max-width: 34em; }
+  p + p { margin-top: 1rem; }
+  /* small labels share one style: a pill in the hold colour */
+  .label, .stamp { display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .02em; padding: .25rem .7rem; border-radius: 999px; }
+  .label { color: #fff; background: var(--accent); margin-bottom: 1rem; }
+  .stamp { margin-top: 1.25rem; color: var(--accent); border: 1.5px solid var(--accent); text-transform: uppercase; letter-spacing: .08em; }
+  .cue { margin-top: 2rem; font-size: .8125rem; font-weight: 700; color: var(--ink); }
+  /* the facts for each hold */
+  dl { margin-top: 1.25rem; border-top: 1px solid var(--line); font-size: .9375rem; }
+  dl div { display: flex; justify-content: space-between; gap: 1.5rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+  dl div:last-child { border-bottom: 0; padding-bottom: 0; }
+  dt { color: var(--dim); white-space: nowrap; }
+  /* the one link style for every project and for contact */
+  .btn { display: inline-flex; margin-top: 1.25rem; padding: .55rem 1rem; border-radius: 999px; background: var(--ink); color: #fff; font-size: .8125rem; font-weight: 600; transition: background .2s; }
+  .btn:hover { background: var(--accent); text-decoration: none; }
+  dd { text-align: right; font-weight: 600; }
+
+  @keyframes rise { from { opacity: 0; translate: 0 1.5rem; } }
+  @keyframes sink { to { opacity: 0; } }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+    @supports (animation-timeline: view()) {
+      .copy { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }
+    }
+  }
+  /* Matches `wide` in the script. In a narrow or tall window the boulder takes the top of the screen and the card fades out as it scrolls up under it. */
+  @media (max-width: 639px), (max-aspect-ratio: 9/10) {
+    section { align-content: start; padding-top: calc(50svh + 1rem); padding-bottom: 3rem; }
+    .copy { max-width: 32rem; }
+    /* shortcut: browsers without scroll-driven animations (Firefox) skip this fade and the card overlaps the climber; give the canvas an opaque band there if that matters */
+    @supports (animation-timeline: view()) {
+      .copy { animation: sink linear both; animation-timeline: view(block 50svh 0px); animation-range: exit 0% exit 60%; }
+    }
+  }
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+
+<nav>
+  <a href="#top">han he</a>
+  <span>
+    <a href="#school">school</a>
+    <a href="#projects">projects</a>
+    <a href="#the-dyno">the dyno</a>
+    <a href="#contact">contact</a>
+  </span>
+</nav>
+
+<!-- EDIT: replace the text inside each <section>. Each section is one stop in STOPS below, in the same order. -->
+<main>
+  <section id="top">
+    <div class="copy">
+      <p class="label">start</p>
+      <h1>han he</h1>
+      <p>i'm a student at western university who climbs, follows markets, and folds proteins in a browser. every hold on this boulder is something i've done. the jump near the top is the one i'm still working on.</p>
+      <p class="cue">scroll to climb ↓</p>
+    </div>
+  </section>
+
+  <section id="school">
+    <div class="copy">
+      <p class="label">move 1 · school</p>
+      <h2>western university.</h2>
+      <p>the first hold, and the one everything else hangs off.</p>
+      <dl>
+        <div><dt>program</dt><dd>medical science, technology and medicine</dd></div>
+        <div><dt>class of</dt><dd>2030</dd></div>
+        <div><dt>where</dt><dd>london, ontario</dd></div>
+        <div><dt>on campus</dt><dd>content creation club</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="markets">
+    <div class="copy">
+      <p class="label">move 2 · finance and trading</p>
+      <h2>markets.</h2>
+      <p>a price chart is a route you can't preview. i enjoy finance and trading for the same reason i like a hard problem: read what's in front of you, pick a line, find out if you were right.</p>
+    </div>
+  </section>
+
+  <section id="climbing">
+    <div class="copy">
+      <p class="label">move 3 · climbing</p>
+      <h2>bouldering.</h2>
+      <p>short climbs, no rope, all problem-solving. fall off, look again, change one thing, try again. it's why this page is a boulder, so here is the vocabulary:</p>
+      <dl>
+        <div><dt>boulder</dt><dd>a short climb. this page is one.</dd></div>
+        <div><dt>zone</dt><dd>the hold partway up that counts on its own.</dd></div>
+        <div><dt>dyno</dt><dd>a jump. let go of everything and commit.</dd></div>
+        <div><dt>top</dt><dd>both hands on the last hold.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="projects">
+    <div class="copy">
+      <p class="label">move 4 · project</p>
+      <h2>study timer.</h2>
+      <p>a start/stop timer that logs every study session to a database, so the hours are a number instead of a feeling.</p>
+      <dl>
+        <div><dt>built with</dt><dd>Express, MongoDB Atlas</dd></div>
+        <div><dt>highlight</dt><dd>every session saved and totalled</dd></div>
+        <div><dt>year</dt><dd>2025</dd></div>
+      </dl>
+      <a class="btn" href="https://github.com/Han5332/study-timer">view the code ↗</a>
+    </div>
+  </section>
+
+  <section id="last-departure">
+    <div class="copy">
+      <p class="label">move 5 · project</p>
+      <h2>last departure.</h2>
+      <p>an online shop, built from the ground up: a storefront, product pages, a cart, and accounts you can sign in to.</p>
+      <dl>
+        <div><dt>built with</dt><dd>Express, MongoDB, bcrypt, JWT</dd></div>
+        <div><dt>highlight</dt><dd>six pages, from storefront to sign-in</dd></div>
+        <div><dt>year</dt><dd>2025</dd></div>
+      </dl>
+      <a class="btn" href="https://github.com/Han5332/lastdep">view the code ↗</a>
+    </div>
+  </section>
+
+  <section id="folding-lab">
+    <div class="copy">
+      <p class="label">move 6 · project</p>
+      <h2>Cα folding lab.</h2>
+      <p>a protein-folding lab that runs entirely in the browser: it folds a chain of Cα beads with Langevin dynamics, guided by a small neural network, then scores the result against the real structure. it's the highest hold i've reached so far, and the one i jump from.</p>
+      <dl>
+        <div><dt>built with</dt><dd>JavaScript, Web Workers, Python</dd></div>
+        <div><dt>highlight</dt><dd>ubiquitin folded to 2.7 Å of the real structure</dd></div>
+        <div><dt>year</dt><dd>2026</dd></div>
+      </dl>
+      <a class="btn" href="https://github.com/Han5332/calpha-folding-lab">view the code ↗</a>
+    </div>
+  </section>
+
+  <section id="the-dyno">
+    <div class="copy">
+      <p class="label">the dyno · aspirations</p>
+      <h2>medical school.</h2>
+      <p>the next volume is too far to reach. you can't climb to it. you set your feet, sink, and jump. this is the move i'm working on.</p>
+      <p class="stamp">project · not sent yet</p>
+    </div>
+  </section>
+
+  <section id="contact">
+    <div class="copy">
+      <p class="label">the top · contact</p>
+      <h2>say hi.</h2>
+      <p>catch, swing, throw for the top, both hands on it, then drop back to the mats. that's the send i'm working toward. if you want to talk proteins, markets, or climbing:</p>
+      <a class="btn" href="https://github.com/Han5332">github · Han5332 ↗</a>
+    </div>
+  </section>
+</main>
+
+<script>
+// A competition boulder with one hold per section. Scrolling moves a climber through it.
+// The boulder is one rising line: slow, static moves low down, a dome as the zone, then a jump to a volume, a big swing and a throw to the top.
+// (The jump, the flat swing and the drop are taken from footage of the men's final at the IFSC World Cup, Innsbruck 2023.)
+// The whole page is the wall; the scene fades out where the text is. Everything in the scene is in metres: x to the right, y up from the mats.
+const cv = document.querySelector('canvas'), ctx = cv.getContext('2d');
+const secs = [...document.querySelectorAll('section')], root = document.documentElement.style;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAU = Math.PI * 2, INK = '#111114', PAPER = '#f7f5ef';
+const clamp = v => Math.max(0, Math.min(1, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = k => k * k * (3 - 2 * k);
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]], out = (a, d, k) => [a[0] + d[0] * k, a[1] + d[1] * k];
+const tape = (hue, lum) => `hsl(${Math.round((hue % 360 + 360) % 360)} 85% ${Math.round(lum)}%)`;
+
+// One stop per <section>, in page order: the label above its hold, where the hold is, its shape, and the colour of that section's page labels.
+// Set like a competition boulder, in three parts: a slow technical start that changes direction (jug, rail, pinch), a traverse right
+// on poor holds (ball, crimp) to the dome that is the zone, then a jump to a volume and a throw to the top.
+// hue only ever steps a short way round the colour wheel (negative values wrap).
+const STOPS = [
+  { tag: 'start', at: [-1.5, 1.75], kind: 'jug', r: .16, hue: 225, lum: 50 }, // the one start hold: both hands on it
+  { tag: 'western', at: [-.8, 2], kind: 'rail', r: .12, turn: .08, hue: 275, lum: 45 }, // a long rail out right
+  { tag: 'markets', at: [-1.15, 2.6], kind: 'taco', r: .15, turn: .2, hue: 155, lum: 34 }, // back up and left to a pinch
+  { tag: 'bouldering', at: [-.4, 2.95], kind: 'jug', r: .11, turn: .5, hue: 28, lum: 44 }, // a small jug on the volume
+  { tag: 'study timer', at: [.3, 3.15], kind: 'jug', r: .1, turn: -.4, hue: -95, lum: 52 }, // another small jug
+  { tag: 'last departure', at: [.62, 3.7], kind: 'edge', r: .12, turn: .5, hue: -35, lum: 48 }, // an edge bolted to the near side of the dome
+  { tag: 'zone · folding lab', at: [1.3, 4.15], kind: 'jug', r: .14, turn: -.3, hue: -160, lum: 36 }, // a good jug on the far side of the dome: the hold you jump from
+  { tag: 'top · medical school', at: [3.25, 5.45], kind: 'bucket', r: .27, hue: -5, lum: 48 }, // the top: a big rounded bucket above the volume you jump to
+  { tag: '', hue: -135, lum: 50 }, // both hands on the top
+];
+const H = STOPS.map(s => s.at), ZONE = 6, FLY = 7; // FLY: the stop where the climber is in the air
+const TORSO = .52, ARM = .33, LEG = .46; // ARM and LEG are the length of each of the limb's two bones
+const MAT = .34, TOP_EDGE = 6.3; // how thick the mats are, and how tall the wall is
+const DOME = [1, 3.95, .5], BALL = [...H[FLY], .26]; // centre x, y and radius
+const CATCH = [[2.8, 4.84], [3.02, 4.87]]; // the lip of the volume you jump to
+
+// Resting position at each stop: hands, hips, and feet on small footholds below.
+// Up to the ball the hands alternate (right to the rail, left up to the pinch, right to the ball); from there the right hand leads the traverse and the left follows.
+const both = [[H[0][0] - .07, H[0][1]], [H[0][0] + .07, H[0][1]]]; // the two hands on the start hold
+// Stances follow the basics: hang low on a straight arm from the higher hold, weight on a foot under the body.
+// The feet are set the way a setter would, each for a reason, with the volumes doing as much of the work as the footholds:
+const FEET = { // [x, y, size]
+  startL: [-1.55, .75, .07], startR: [-1, .85, .07], // two taped start feet under the start jug
+  traverse: [-.45, 1.35, .06], // one small foot under the middle volume: the only thing to stand on while crossing to the small jugs
+  launch: [.95, 2.45, .085], // a good, positive foot below the dome: the one you jump off
+};
+const A_CORNER = [-1.2, 1.22], B_CORNER = [.62, 2.84], RAIL_END = [H[1][0] + .28, H[1][1] + .03]; // used as feet: the low corners of the two volumes, and the right end of the rail
+const P = [
+  { hip: [-1.5, 1.26], lh: both[0], rh: both[1], lf: [-1.64, MAT], rf: [-1.36, MAT] }, // standing on the mats, both hands on the start hold
+  { hip: [-1.25, 1.2], lh: both[0], rh: H[1], lf: FEET.startL, rf: FEET.startR }, // pull on: both start feet, right hand out to the rail
+  { hip: [-1, 1.5], lh: H[2], rh: H[1], lf: FEET.startL, rf: FEET.startR }, // stand up on the same feet to reach the pinch
+  { hip: [-.78, 1.88], lh: H[2], rh: H[3], lf: A_CORNER, rf: FEET.traverse }, // left foot up onto the corner of the start volume, right foot out to the traverse foot
+  { hip: [-.05, 2.08], lh: H[3], rh: H[4], lf: FEET.traverse, rf: [.3, 1.5] }, // swap onto the traverse foot; nothing for the right foot, so it flags
+  { hip: [.18, 2.66], lh: H[4], rh: H[5], lf: RAIL_END, rf: [.42, 1.9] }, // foot follows hand: the left foot stands on the rail, the right leg hangs under the body
+  { hip: [.88, 3.1], lh: H[5], rh: H[6], lf: B_CORNER, rf: FEET.launch }, // left foot up onto the corner of the middle volume, ready to jump
+];
+const APEX = { hip: [1.95, 3.7], rh: [2.6, 4.66], lh: [1.62, 3.98], lf: [1.5, 2.9], rf: [1.98, 3.02] }; // in the air, fingertips short of the volume
+const HANG = { hip: [3.25, 4.38], lh: [3.17, 5.42], rh: [3.33, 5.44], lf: [3.12, 3.5], rf: [3.4, 3.52] }; // both hands on the top, feet off, arms long
+const LAND = { hip: [3.25, 1.25], lh: [2.98, .98], rh: [3.75, 2.23], lf: [3.08, MAT], rf: [3.42, MAT] }; // back on the mats, one fist up
+const fall = k => k * k; // easing for the drop: slow to let go, fast into the mat
+
+// Keyframes per limb for each move: [time 0..1, position, lift, easing]. A limb holds still outside its keys.
+// `win` is the part of the section's scroll the move plays over; `lay` and `air` are 0..1 dials (how much the body hangs from its hands, and whether it is flying).
+// An ordinary move: the front foot steps up, the back foot follows onto the hold it left, the legs push the hips up,
+// the right hand reaches the next hold and the left follows to the one it left.
+// `go` is 0 for the first move and 1 for the last: early moves are slow and static, later ones push harder and snap.
+const lifted = (p, d) => [p[0], p[1] + d];
+const step = (a, b, go) => {
+  const lead = b.rh === a.rh ? 'lh' : 'rh', follow = lead === 'rh' ? 'lh' : 'rh';
+  return {
+    hip: [[0, a.hip], [.3, lifted(a.hip, -.07 * go)], [.72, lifted(b.hip, .1 * go)], [1, b.hip]],
+    rf: [[.02, a.rf], [.3, b.rf, .09]], lf: [[.24, a.lf], [.54, b.lf, .09]], // each limb starts before the last has finished, so the motion flows
+    [lead]: [[lerp(.42, .5, go), a[lead]], [.76, b[lead], .06 + .1 * go]], [follow]: [[.68, a[follow]], [.98, b[follow], .07]] };
+};
+const MOVES = [
+  ...P.slice(1).map((b, i) => step(P[i], b, i / 5)),
+  { win: [.18, .74], // the dyno: feet up high under the dome, sink onto straight arms, then jump across
+    hip: [[0, P[6].hip], [.5, [.95, 3]], [1, APEX.hip]],
+    lf: [[.62, P[6].lf], [.95, APEX.lf]],
+    rf: [[.66, P[6].rf], [.95, APEX.rf]],
+    lh: [[.1, P[6].lh], [.3, [1.14, 4.08], .08], [.72, [1.14, 4.08]], [1, APEX.lh]],
+    rh: [[.7, P[6].rh], [1, APEX.rh]],
+    lay: [[.5, [.2, 0]], [1, [.4, 0]]], air: [[.78, [0, 0]], [.97, [1, 0]]] },
+  { win: [.15, .97], // the finish, all momentum: catch the volume, swing out flat and back, use the next swing to throw for the top,
+    // catch it with one hand, match, hang there, then let go and drop to the mats
+    hip: [[0, APEX.hip], [.07, [2.75, 4]], [.15, [3.9, 4.5]], [.24, [2.95, 3.75]], [.3, [2.62, 3.98]], [.38, [3, 3.78]], [.46, [3.2, 4.2]], [.56, [3.38, 4.42]], [.64, [3.18, 4.36]], [.7, HANG.hip], [.88, HANG.hip], [.95, [3.25, .92], 0, fall], [.97, [3.25, .8]], [1, LAND.hip]],
+    rh: [[0, APEX.rh], [.05, CATCH[1]], [.44, CATCH[1]], [.52, HANG.rh, .1], [.88, HANG.rh], [.95, [3.75, 1.8], 0, fall], [.97, [3.65, 1.1]], [1, LAND.rh]],
+    lh: [[.02, APEX.lh], [.09, CATCH[0]], [.56, CATCH[0]], [.66, HANG.lh, .08], [.88, HANG.lh], [.95, [2.75, 1.8], 0, fall], [.97, [2.85, 1.1]], [1, LAND.lh]],
+    lf: [[0, APEX.lf], [.15, [4.65, 4.7]], [.24, [2.85, 2.85]], [.3, [2.35, 3.2]], [.38, [2.95, 2.88]], [.56, [3.6, 3.6]], [.64, [3, 3.48]], [.7, HANG.lf], [.88, HANG.lf], [.95, LAND.lf, 0, fall]],
+    rf: [[0, APEX.rf], [.15, [4.5, 4.35]], [.24, [3.1, 2.86]], [.3, [2.55, 3.12]], [.38, [3.15, 2.9]], [.56, [3.8, 3.7]], [.64, [3.25, 3.5]], [.7, HANG.rf], [.88, HANG.rf], [.95, LAND.rf, 0, fall]],
+    lay: [[0, [.4, 0]], [.07, [1, 0]], [.88, [1, 0]], [.92, [0, 0]]], air: [[0, [1, 0]], [.05, [0, 0]]] },
+];
+console.assert(STOPS.length === secs.length && MOVES.length === secs.length - 1
+  && P.every(p => Object.values(p).flat().every(Number.isFinite)), 'STOPS do not match sections');
+
+// where one limb is at time e along its keyframes
+function along(keys, e) {
+  let k = 0;
+  while (k < keys.length - 2 && e > keys[k + 1][0]) k++;
+  const [t0, p0] = keys[k], [t1, p1, lift = 0, ease = smooth] = keys[k + 1];
+  const u = ease(clamp((e - t0) / (t1 - t0)));
+  return [lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u) + Math.sin(u * Math.PI) * lift];
+}
+// the climber's hip, hands and feet at scroll position f (a fractional section index)
+function pose(f, t) {
+  const i = Math.min(Math.floor(f), MOVES.length - 1), m = MOVES[i], [lo, hi] = m.win || [.2, .8], e = clamp((f - i - lo) / (hi - lo)); // rest on each hold, move near the section boundary
+  const at = k => along(m[k], e), air = m.air ? at('air')[0] : 0, lay = m.lay ? at('lay')[0] : .2, sent = clamp((f - FLY - .96) / .03);
+  const float = [Math.sin(t * .0011) * .03 * air, Math.sin(t * .0016) * .035 * air]; // hangs at the top of the jump
+  const p = { air, lay };
+  for (const k of ['hip', 'lh', 'rh', 'lf', 'rf']) p[k] = add(at(k), float);
+  p.hip = add(p.hip, [Math.sin(t * .0009) * .018, Math.sin(t * .002) * .012]); // shifting weight and breathing
+  const next = f < ZONE ? H[Math.min(Math.round(f) + 1, ZONE)] : f < FLY + .4 ? CATCH[0] : BALL;
+  p.look = Math.max(-1, Math.min(1, (next[0] - p.hip[0]) * 2)); // the head turns toward the next hold
+  p.rh[1] += Math.abs(Math.sin(t * .007)) * .12 * sent; // back on the mats: pump a fist
+  return p;
+}
+// a two-bone limb from root a toward target b: returns [joint, end]. Of the two ways the joint can bend, take the one further along `axis`.
+function bend(a, b, len, origin, axis) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], far = Math.hypot(dx, dy) || 1e-6, d = Math.min(far, len * 2 - .01);
+  const ux = dx / far, uy = dy / far, h = Math.sqrt(len * len - d * d / 4), mx = a[0] + ux * d / 2, my = a[1] + uy * d / 2;
+  const j1 = [mx - uy * h, my + ux * h], j2 = [mx + uy * h, my - ux * h], reach = j => (j[0] - origin[0]) * axis[0] + (j[1] - origin[1]) * axis[1];
+  return [reach(j1) > reach(j2) ? j1 : j2, [a[0] + ux * d, a[1] + uy * d]];
+}
+
+// drawing helpers, in metres
+const path = pts => { ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
+const line = (w, ...pts) => { path(pts); ctx.lineWidth = w; ctx.stroke(); };
+const dot = ([x, y], r, fill) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = fill; ctx.fill(); };
+// a limb segment that tapers from radius ra at a to rb at b
+function seg(a, b, ra, rb) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1e-6, nx = -dy / n, ny = dx / n;
+  path([[a[0] + nx * ra, a[1] + ny * ra], [b[0] + nx * rb, b[1] + ny * rb], [b[0] - nx * rb, b[1] - ny * rb], [a[0] - nx * ra, a[1] - ny * ra]]); ctx.fill();
+  ctx.beginPath(); ctx.arc(a[0], a[1], ra, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(b[0], b[1], rb, 0, TAU); ctx.fill();
+}
+let DPR = 1, S = 1, OX = 0, OY = 0; // pixels per metre and where the scene's origin sits on screen
+
+// The colours of this boulder, kept to one set as on a real one: blue holds on wall-grey volumes.
+const BLUE = '#1f6fd6', BLUE_LIT = '#5aa0f2', GREY = '#cdcfd2', DARK = '#1b1c21', NAVY = '#1d2f5c';
+// fill the current shape so it stands proud of the wall, with a soft shadow under it
+function solid(draw, fill, depth = 1) {
+  ctx.save(); ctx.shadowColor = '#00000050'; ctx.shadowBlur = S * DPR * .1 * depth; ctx.shadowOffsetX = S * DPR * .03 * depth; ctx.shadowOffsetY = S * DPR * .06 * depth;
+  draw(); ctx.fillStyle = fill; ctx.fill(); ctx.restore();
+}
+// the wall: grey panels, navy wedges where they meet, a banner along the top, thick mats
+function wall() {
+  ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.fillStyle = '#0000000f'; ctx.fillRect(-14, 0, 30, 2.4); // the lower panels sit in a little less light
+  for (const x of [-3.2, 5.4, 9.5]) {
+    path([[x - .5, TOP_EDGE], [x + .45, TOP_EDGE], [x + .05, 2.5]]); ctx.fillStyle = NAVY; ctx.fill();
+    ctx.strokeStyle = '#00000026'; line(.012, [x + .05, 2.5], [x - .1, 0]);
+  }
+  ctx.strokeStyle = '#00000022'; line(.012, [-14, 2.4], [16, 2.4]); line(.012, [2.05, 2.4], [2.15, TOP_EDGE]); // panel seams
+  ctx.fillStyle = '#00000038'; ctx.fillRect(-14, TOP_EDGE + .4, 30, 7); // the hall above the wall
+  ctx.fillStyle = NAVY; ctx.fillRect(-14, TOP_EDGE, 30, .4); // banner
+  ctx.fillStyle = '#ffffffd0'; for (let x = -13.6; x < 16; x += 1.15) ctx.fillRect(x, TOP_EDGE + .12, .62, .16);
+  ctx.fillStyle = '#7f8286'; ctx.fillRect(-14, -1.2, 30, 1.2); // floor
+  ctx.fillStyle = '#2b2d33'; ctx.fillRect(-14, 0, 30, MAT); // mats
+  ctx.fillStyle = '#474a52'; ctx.fillRect(-14, MAT - .04, 30, .04);
+}
+// a volume: a shadowed base, then each side of the outline shaded as one face of a low pyramid, lit from the upper left
+function volume(pts, apex) {
+  const outline = () => { path(pts); ctx.closePath(); };
+  solid(outline, GREY, 1.7);
+  ctx.save(); outline(); ctx.clip();
+  pts.forEach((a, k) => {
+    const b = pts[(k + 1) % pts.length], mx = (a[0] + b[0]) / 2 - apex[0], my = (a[1] + b[1]) / 2 - apex[1], lit = (my * .8 - mx * .6) / Math.hypot(mx, my);
+    path([a, b, apex]); ctx.fillStyle = lit > 0 ? `rgba(255,255,255,${lit * .3})` : `rgba(0,0,0,${-lit * .24})`; ctx.fill();
+  });
+  ctx.restore();
+}
+// everything big that is bolted on: two volumes to start between, the dome, the prism you jump to, and small footholds.
+// chalk[k] is 0..1: how much chalk stop k has on it.
+function volumes(chalk) {
+  volume([[-2.25, 1.1], [-1.2, 1.2], [-1.05, 2.05], [-1.75, 2.3], [-2.35, 1.8]], [-1.7, 1.7]); // all three volumes are wall-coloured, like gym volumes
+  volume([[-.75, 2.55], [.65, 2.8], [.55, 3.5], [-.6, 3.3]], [-.05, 3.05]);
+  const [dx, dy, dr] = DOME, glow = ctx.createRadialGradient(dx - dr * .35, dy + dr * .4, dr * .1, dx, dy, dr);
+  glow.addColorStop(0, BLUE_LIT); glow.addColorStop(1, BLUE);
+  solid(() => { ctx.beginPath(); ctx.arc(dx, dy, dr, 0, TAU); }, glow, 1.9);
+  dot([dx, dy], .03, DARK); // its bolt
+  ctx.globalAlpha = 1;
+  volume([[2.7, 4.3], [3.55, 4.42], [3.48, 4.9], [2.76, 4.85]], [3.1, 4.6]);
+  for (const [x, y, r] of Object.values(FEET)) solid(() => { ctx.beginPath(); ctx.ellipse(x, y, r, r * .62, .4, 0, TAU); }, BLUE, .5); // footholds
+  ctx.strokeStyle = DARK; // tape marks the two start feet, as it does the start hold
+  for (const [x, y] of [FEET.startL, FEET.startR]) line(.022, [x - .13, y + .05], [x - .08, y + .11]);
+}
+// hold shapes, drawn in a unit square
+const KINDS = {
+  jug: [[-1, -.35], [-.8, .45], [-.1, .75], [.7, .6], [1, -.1], [.55, -.6], [-.45, -.65]],
+  sloper: [[-1, -.1], [-.7, .6], [0, .85], [.75, .55], [1, -.15], [.6, -.7], [-.5, -.72]],
+  pinch: [[-.42, -1], [.38, -1], [.55, -.1], [.4, 1], [-.36, 1], [-.55, .1]],
+  edge: [[-1, -.28], [1, -.34], [.92, .25], [.1, .45], [-.9, .3]],
+  rail: [[-2.4, -.3], [2.4, -.3], [2.55, .05], [2.1, .36], [-2.1, .36], [-2.55, .05]], // a long bar
+  taco: [[-.5, -1], [.1, -1.05], [.6, -.5], [.75, 0], [.6, .5], [.1, 1.05], [-.5, 1], [-.15, .5], [0, 0], [-.15, -.5]], // a half-moon pinch
+  ball: Array.from({ length: 14 }, (_, k) => [Math.cos(k / 14 * TAU), Math.sin(k / 14 * TAU)]), // a round sloper
+  crimp: [[-1.7, -.2], [1.7, -.24], [1.6, .2], [-1.6, .24]], // a thin edge
+  bucket: Array.from({ length: 24 }, (_, k) => { const a = k / 24 * TAU; return [Math.cos(a) * (1 + .12 * Math.cos(2 * a)), Math.sin(a) * .78 - .1 * Math.cos(a) ** 2]; }), // a smooth, wide finishing jug
+};
+function hold([x, y], kind, r, turn, used) {
+  const c = Math.cos(turn), s = Math.sin(turn), shape = (k, ox, oy) => () => path(KINDS[kind].map(([u, v]) => [x + ox + (u * c - v * s) * r * k, y + oy + (u * s + v * c) * r * k]));
+  solid(() => { shape(1, 0, 0)(); ctx.closePath(); }, BLUE);
+  ctx.strokeStyle = BLUE; ctx.lineWidth = r * .3; ctx.stroke(); // rounds the corners
+  shape(.55, -r * .14, r * .16)(); ctx.fillStyle = BLUE_LIT; ctx.fill(); // the face that catches the light
+  if (kind === 'bucket') { // the deep lip you sink your fingers behind
+    ctx.beginPath(); ctx.ellipse(x, y + r * .3, r * .62, r * .2, 0, 0, TAU); ctx.fillStyle = '#123f86'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, y + r * .37, r * .62, r * .16, 0, 0, Math.PI); ctx.strokeStyle = '#9cc6fb'; ctx.lineWidth = r * .07; ctx.stroke();
+  }
+  ctx.globalAlpha = used * .5; ctx.beginPath(); ctx.ellipse(x, y + r * .4, r * .62, r * .2, turn, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); // chalk along the top edge once it has been held
+  ctx.globalAlpha = 1; dot([x, y - r * .1], r * .11, DARK); // the bolt
+}
+// text is drawn in pixels so it is not flipped: (x, y) in metres, fn draws around the origin
+function inPixels(x, y, turn, fn) {
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, DPR * (OX + x * S), DPR * (OY - y * S)); ctx.rotate(turn); fn(); ctx.restore();
+}
+// a small white label above a hold, like the route cards on a competition wall
+function tag(str, [x, y], gap, alpha) {
+  if (!alpha || !str) return;
+  inPixels(x, y + gap, 0, () => {
+    const size = Math.max(9, S * .075);
+    ctx.globalAlpha = alpha; ctx.font = `700 ${size}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(str).width + size * .9;
+    ctx.fillStyle = PAPER; ctx.fillRect(-w / 2, -size * .8, w, size * 1.6);
+    ctx.strokeStyle = '#11111460'; ctx.lineWidth = 1; ctx.strokeRect(-w / 2, -size * .8, w, size * 1.6);
+    ctx.fillStyle = INK; ctx.fillText(str, 0, 0);
+  });
+}
+// EDIT: what the climber looks like. Change these colours to match yourself.
+const LOOK = { skin: '#e2b896', hair: '#141518', shirt: '#17181c', pants: '#34363d' };
+// the climber, seen from behind: short wavy hair, an oversized t-shirt, baggy parachute pants, climbing shoes
+function climber(p) {
+  // the spine leans toward the hands when the feet are on, and points straight at them when the body is hanging or flying
+  const reach = [(p.lh[0] + p.rh[0]) / 2 - p.hip[0], (p.lh[1] + p.rh[1]) / 2 - p.hip[1]], far = Math.hypot(...reach) || 1;
+  const ux = lerp(reach[0] * .3, reach[0] / far, p.lay), uy = lerp(1, reach[1] / far, p.lay), n = Math.hypot(ux, uy), up = [ux / n, uy / n], across = [up[1], -up[0]];
+  const turn = (v, q) => [v[0] * Math.cos(q) - v[1] * Math.sin(q), v[0] * Math.sin(q) + v[1] * Math.cos(q)];
+  const tilt = Math.max(-1, Math.min(1, ((p.rh[0] - p.lh[0]) * up[0] + (p.rh[1] - p.lh[1]) * up[1]) * 1.2)) * .3; // the shoulder of the higher hand rides up
+  const neck = out(p.hip, up, TORSO), shoulders = turn(across, tilt), part = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+  const body = (x, y) => out(out(p.hip, across, x), up, y); // a point on the torso: x across the back, y up the spine
+  const shoulder = s => out(out(neck, up, -.04), shoulders, s * .21), hipJoint = s => body(s * .1, 0);
+  // parachute pants: very wide, gathered at the ankle. The cloth ripples, and trails behind the leg when it moves (p.drag), so it billows on the jump and the drop.
+  const cloth = (a, b, ra, rb, phase) => {
+    let from = a, r0 = ra;
+    for (let k = 1; k <= 5; k++) {
+      const u = k / 5, slack = Math.sin(u * Math.PI), r = lerp(ra, rb, u) * (1 + Math.sin(p.t * .009 + phase + k * 1.7) * (.04 + p.flap * .22) * slack);
+      const to = [lerp(a[0], b[0], u) + p.drag[0] * slack, lerp(a[1], b[1], u) + p.drag[1] * slack];
+      seg(from, to, r0, r); from = to; r0 = r;
+    }
+  };
+  for (const [s, foot] of [[-1, p.lf], [1, p.rf]]) {
+    const [knee, end] = bend(hipJoint(s), foot, LEG, p.hip, [across[0] * s + up[0] * .35, across[1] * s + up[1] * .35]), ankle = part(knee, end, .84); // knees turn out a little
+    ctx.fillStyle = LOOK.pants; cloth(hipJoint(s), knee, .125, .12, s); cloth(knee, ankle, .12, .1, s + 3); seg(ankle, end, .062, .046);
+    // shoes after the La Sportiva Solution Comp: yellow, a white strap, black rubber at the toe (no logo)
+    const toe = [end[0] + s * .05, end[1] - .028];
+    ctx.fillStyle = '#f2cf1f'; ctx.beginPath(); ctx.ellipse(end[0] + s * .02, end[1] - .012, .082, .046, s * -.45, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#16171b'; ctx.beginPath(); ctx.ellipse(toe[0], toe[1], .042, .034, s * -.45, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#fbfaf5'; ctx.lineCap = 'round'; line(.022, [end[0] - s * .03, end[1] + .028], [end[0] + s * .012, end[1] - .03]);
+  }
+  dot(body(0, .02), .15, LOOK.pants);
+  solid(() => { // oversized t-shirt: boxy, hanging over the hips
+    ctx.beginPath(); ctx.moveTo(...shoulder(-1)); ctx.lineTo(...shoulder(1)); ctx.quadraticCurveTo(...body(.21, TORSO * .45), ...body(.19, -.07));
+    ctx.lineTo(...body(-.19, -.07)); ctx.quadraticCurveTo(...body(-.21, TORSO * .45), ...shoulder(-1));
+  }, LOOK.shirt, .5);
+  for (const [s, hand] of [[-1, p.lh], [1, p.rh]]) {
+    const [elbow, end] = bend(shoulder(s), hand, ARM, p.hip, [across[0] * s * .35 - up[0], across[1] * s * .35 - up[1]]); // elbows drop down beside the body, never wing out
+    ctx.fillStyle = LOOK.skin; seg(part(shoulder(s), elbow, .6), elbow, .046, .042); seg(elbow, end, .042, .032); dot(end, .043, LOOK.skin);
+    ctx.fillStyle = LOOK.shirt; seg(shoulder(s), part(shoulder(s), elbow, .78), .08, .074); // loose sleeve to near the elbow
+  }
+  ctx.fillStyle = LOOK.shirt; seg(out(neck, up, -.05), out(neck, up, .005), .1, .065); // collar
+  ctx.fillStyle = LOOK.skin; seg(neck, out(neck, up, .08), .05, .046);
+  const head = out(out(neck, up, .17), across, tilt * .08 + p.look * .03), q = Math.atan2(up[0], up[1]);
+  ctx.beginPath(); ctx.ellipse(head[0], head[1], .1, .118, -q, 0, TAU); ctx.fill();
+  for (const s of [-1, 1]) dot(out(out(head, across, s * .1), up, -.015), .022, LOOK.skin); // ears
+  // short wavy hair: fuller on top, a bumpy edge all round, stopping above the nape so the neck shows
+  const lock = (x, y) => out(out(head, across, x), up, y + .02);
+  ctx.fillStyle = LOOK.hair; ctx.beginPath();
+  for (let k = 0; k < 44; k++) {
+    const a = k / 44 * TAU, r = 1 + Math.sin(a * 8 + 1) * .06 + Math.max(0, Math.sin(a)) * .1;
+    ctx.lineTo(...lock(Math.cos(a) * .112 * r, Math.max(Math.sin(a) * .122 * r, -.07 + Math.sin(a * 8) * .012)));
+  }
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff24'; ctx.lineWidth = .012; ctx.lineCap = 'round'; // a few waves catching the light
+  for (const y of [.07, .02, -.03]) { ctx.beginPath(); ctx.moveTo(...lock(-.07, y)); ctx.bezierCurveTo(...lock(-.03, y + .035), ...lock(.02, y - .03), ...lock(.07, y + .01)); ctx.stroke(); }
+}
+// broadcast-style scoreboard: has the zone been reached, has the top
+function board(x, y, zone, top, accent) {
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, DPR * x, DPR * y);
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.roundRect(0, -30, 196, 30, 6); ctx.fill();
+  ctx.font = '700 12px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = PAPER; ctx.fillText('han he', 12, -14.5);
+  [['zone', zone, 70], ['top', top, 136]].forEach(([name, done, at]) => {
+    ctx.beginPath(); ctx.roundRect(at, -22, 14, 14, 3); ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.fillStyle = accent;
+    done ? ctx.fill() : ctx.stroke();
+    ctx.fillStyle = PAPER; ctx.fillText(name, at + 20, -14.5);
+  });
+  ctx.restore();
+}
+
+let lastAccent, lastPan, live, lastT = 0;
+function frame(t = 0) {
+  const mid = scrollY + innerHeight / 2;
+  // f = fractional section index at the middle of the screen
+  let i = 0;
+  while (i < secs.length - 1 && secs[i + 1].offsetTop <= mid) i++;
+  const f = Math.max(0, Math.min(secs.length - 1, i + (mid - secs[i].offsetTop) / secs[i].offsetHeight - .5));
+  const a = Math.floor(f), b = Math.min(a + 1, secs.length - 1), e = clamp((f - a - .3) / .4);
+  const hue = lerp(STOPS[a].hue, STOPS[b].hue, e), accent = tape(hue, lerp(STOPS[a].lum, STOPS[b].lum, e));
+
+  // the boulder sits beside the text in a wide window, above it in a narrow one
+  const cw = cv.clientWidth, ch = cv.clientHeight, wide = cw >= 640 && cw / ch > .9; // matches the media query in the styles
+  const st = wide ? { x: cw * .44, w: cw * .56, h: ch } : { x: 0, w: cw, h: ch * .5 };
+  // camera: about 6 m of wall in view, so the climber is small against it, as in a wide shot of a real wall
+  const aim = pose(f, t), ease = still || !live || t - lastT > 400 ? 1 : 1 - Math.exp(-(t - lastT) / 120); // the drawn pose trails the target a little, so limbs carry momentum instead of snapping
+  lastT = t;
+  if (!live) live = aim;
+  for (const k in aim) live[k] = typeof aim[k] === 'number' ? lerp(live[k], aim[k], ease) : [lerp(live[k][0], aim[k][0], k === 'hip' && ease < 1 ? ease * .7 : ease), lerp(live[k][1], aim[k][1], k === 'hip' && ease < 1 ? ease * .7 : ease)]; // the hips are heavier, so they trail more
+  const p = live, lag = [(live.hip[0] - aim.hip[0]) * .6, (live.hip[1] - aim.hip[1]) * .6], pull = Math.hypot(...lag);
+  p.t = t; p.flap = clamp(pull * 6); p.drag = pull > .13 ? [lag[0] * .13 / pull, lag[1] * .13 / pull] : lag; // cloth trails opposite to the way the body is moving
+  S = Math.min(st.h / 6, st.w / 4.6);
+  const seenW = st.w / S, seenH = st.h / S;
+  const camX = seenW > 7.4 ? 1.3 : Math.max(seenW / 2 - 2.4, Math.min(5 - seenW / 2, p.hip[0] + .5));
+  const camY = Math.max(seenH / 2 - .8, Math.min(TOP_EDGE + .7 - seenH / 2, p.hip[1] + .6)); // the top stays out of sight until you climb toward it
+  OX = st.x + st.w / 2 - camX * S; OY = st.h / 2 + camY * S;
+  const pan = `${(OX % 28).toFixed(1)}px ${(OY % 28).toFixed(1)}px`;
+  if (pan !== lastPan) { lastPan = pan; root.setProperty('--pan-x', pan.split(' ')[0]); root.setProperty('--pan-y', pan.split(' ')[1]); }
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(DPR * S, 0, 0, -DPR * S, DPR * OX, DPR * OY);
+  const topUsed = clamp((f - FLY - .56) / .04);
+  // every hold is on the wall from the start; a hold gets chalk and its label once you reach it
+  const chalk = STOPS.map((s, k) => k === FLY ? topUsed : clamp((f - k + .33) / .08));
+  wall();
+  volumes(chalk);
+  ctx.strokeStyle = DARK; // tape strips mark the start holds
+  for (const dx of [-.3, -.24]) line(.03, [H[0][0] + dx, H[0][1] + .1], [H[0][0] + dx + .07, H[0][1] + .19]);
+  hold([(CATCH[0][0] + CATCH[1][0]) / 2, CATCH[0][1] + .03], 'jug', .13, .1, clamp((f - FLY - .2) / .04)); // the jug on the far volume that you jump to
+  STOPS.forEach((s, k) => {
+    if (s.kind) hold(s.at, s.kind, s.r, s.turn || 0, chalk[k]);
+    if (s.at) tag(s.tag, s.at, s.r + .17, k === FLY ? 1 : chalk[k]);
+  });
+  ctx.strokeStyle = INK; ctx.globalAlpha = p.air * .45; // speed lines trailing the jump
+  for (const [dx, dy] of [[-.6, -.3], [-.4, -.58], [-.15, -.8]]) line(.02, add(p.hip, [dx, dy]), add(p.hip, [dx - .4, dy - .28]));
+  ctx.globalAlpha = 1;
+  climber(p);
+
+  // fade the scene out toward the text so it blends into the page instead of sitting in a box
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.globalCompositeOperation = 'destination-out';
+  const edge = wide ? ctx.createLinearGradient(st.x + 110, 0, st.x - 20, 0) : ctx.createLinearGradient(0, st.h * .84, 0, st.h * 1.02);
+  edge.addColorStop(0, '#0000'); edge.addColorStop(1, '#000');
+  ctx.fillStyle = edge;
+  wide ? ctx.fillRect(0, 0, st.x + 110, ch) : ctx.fillRect(0, st.h * .84, cw, ch);
+  ctx.globalCompositeOperation = 'source-over';
+  if (wide) board(st.x + st.w - 216, ch - 20, f >= ZONE - .25, f >= FLY + .7, BLUE_LIT); // top counts once both hands are on it
+  if (!still) requestAnimationFrame(frame);
+}
+
+function resize() {
+  DPR = devicePixelRatio || 1;
+  cv.width = cv.clientWidth * DPR; cv.height = cv.clientHeight * DPR;
+  if (still) frame();
+}
+addEventListener('resize', resize);
+resize();
+// reduced motion: no idle movement, redraw only when the user scrolls
+if (still) addEventListener('scroll', () => frame(), { passive: true });
+else requestAnimationFrame(frame);
+</script>
+</body>
+</html>

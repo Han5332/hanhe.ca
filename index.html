@@ -5,58 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>han he</title>
 <meta name="description" content="han he: student at Western University. A personal site drawn as a competition boulder, one hold per accomplishment, with a dyno to the top.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <style>
   /* One palette for the page and the boulder: wall grey, ink, and the blue of the holds. */
-  :root { --accent: #1f6fd6; --bg: #d6d8da; --card: #e4e5e7; --ink: #111114; --dim: #474950; --line: #1111142b; --gutter: clamp(1.5rem, 5vw, 5rem); color-scheme: light; }
+  :root { --accent: #1f6fd6; --bg: #d6d8da; --panel: #f4f3ef; --ink: #141416; --dim: #4a4c52; --line: #14141629; --gutter: clamp(1.5rem, 5vw, 5rem); color-scheme: light; }
   * { box-sizing: border-box; margin: 0; }
-  body { background: var(--bg); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { background: var(--bg); color: var(--ink); font: 400 1rem/1.6 Archivo, system-ui, sans-serif; font-stretch: 100%; -webkit-font-smoothing: antialiased; }
   /* the whole page is the climbing wall: a grid of bolt holes that moves with the camera (--pan-x, --pan-y) */
   body::before { content: ""; position: fixed; inset: 0; z-index: -2;
     background: radial-gradient(circle, #0000003d 1.2px, transparent 1.7px) var(--pan-x, 0px) var(--pan-y, 0px) / 28px 28px; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
 
-  a { color: inherit; text-decoration: none; }
-  a:hover, dd a { text-decoration: underline 2px var(--accent); text-underline-offset: 4px; }
-  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-  /* a floating bar, the same card surface as the text panels */
-  nav { position: fixed; top: .75rem; inset-inline: var(--gutter); z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: .8125rem; font-weight: 600; }
-  nav span { display: flex; gap: clamp(.75rem, 2.5vw, 1.5rem); }
-  nav span a { color: var(--dim); }
-  nav span a:hover { color: var(--ink); }
+  a { color: inherit; text-decoration: underline 1px var(--line); text-underline-offset: 4px; }
+  a:hover { text-decoration-color: var(--accent); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  /* a plain strip across the top, like the banner on a competition wall */
+  nav { position: fixed; top: 0; inset-inline: 0; z-index: 2; display: flex; justify-content: space-between; align-items: baseline; padding: .9rem var(--gutter); background: var(--ink); color: var(--panel); font-size: .8125rem; font-weight: 600; letter-spacing: .02em; }
+  nav a { text-decoration: none; }
+  nav > a { font-stretch: 75%; font-weight: 800; font-size: 1rem; letter-spacing: .01em; }
+  nav span { display: flex; gap: clamp(.9rem, 2.5vw, 1.75rem); }
+  nav span a { color: #f4f3efb3; }
+  nav span a:hover { color: var(--panel); }
 
   section { min-height: 100svh; display: grid; align-content: center; padding: 6rem var(--gutter); }
   #the-dyno, #contact { min-height: 150svh; } /* more scrolling room for the jump and the finish */
-  /* every block of text sits on the same card */
-  .copy { max-width: min(30rem, 38vw); padding: clamp(1.25rem, 2.4vw, 2rem); border: 1px solid var(--line); border-radius: 20px; background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 12px 32px -18px #0000004d; }
+  /* every block of text sits on a flat panel, like a route card bolted to the wall */
+  .copy { max-width: min(30rem, 38vw); padding: clamp(1.25rem, 2.4vw, 2rem); background: var(--panel); border-top: 4px solid var(--ink); }
 
-  h1, h2 { font-weight: 700; letter-spacing: -.045em; line-height: .98; text-wrap: balance; }
-  h1 { font-size: clamp(3.25rem, 8.5vw, 7.5rem); letter-spacing: -.06em; line-height: .9; margin-bottom: 1.25rem; white-space: nowrap; }
-  h2 { font-size: clamp(2rem, 3.8vw, 3.25rem); margin-bottom: 1rem; }
+  h1, h2 { font-weight: 800; font-stretch: 75%; letter-spacing: -.01em; line-height: .95; text-wrap: balance; }
+  h1 { font-size: clamp(3.75rem, 9.5vw, 8.5rem); line-height: .85; margin-bottom: 1.25rem; white-space: nowrap; }
+  h2 { font-size: clamp(2.25rem, 4.2vw, 3.5rem); margin-bottom: .9rem; }
   p { color: var(--dim); max-width: 34em; }
   p + p { margin-top: 1rem; }
-  /* small labels share one style: a pill in the hold colour */
-  .label, .stamp { display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .02em; padding: .25rem .7rem; border-radius: 999px; }
-  .label { color: #fff; background: var(--accent); margin-bottom: 1rem; }
-  .stamp { margin-top: 1.25rem; color: var(--accent); border: 1.5px solid var(--accent); text-transform: uppercase; letter-spacing: .08em; }
-  .cue { margin-top: 2rem; font-size: .8125rem; font-weight: 700; color: var(--ink); }
+  /* the section number, set like the boulder numbers on a competition wall: M1, M2 ... */
+  .label { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .9rem; font-size: .8125rem; font-weight: 600; color: var(--dim); }
+  .label b { font-stretch: 75%; font-weight: 800; font-size: 1.125rem; color: var(--ink); }
+  .stamp { display: inline-block; margin-top: 1.25rem; padding: .2rem .5rem; border: 2px solid var(--ink); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); rotate: -2deg; }
+  .cue { margin-top: 2rem; font-size: .8125rem; font-weight: 600; color: var(--ink); }
   /* the facts for each hold */
   dl { margin-top: 1.25rem; border-top: 1px solid var(--line); font-size: .9375rem; }
-  dl div { display: flex; justify-content: space-between; gap: 1.5rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
-  dl div:last-child { border-bottom: 0; padding-bottom: 0; }
+  dl div { display: flex; justify-content: space-between; gap: 1.5rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
   dt { color: var(--dim); white-space: nowrap; }
-  /* a screenshot of each project in a small browser frame */
-  .shot { display: block; margin: calc(-1 * clamp(.5rem, 1vw, .75rem)) calc(-1 * clamp(.5rem, 1vw, .75rem)) 1.25rem; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 8px 20px -14px #0000005c; transition: transform .3s, box-shadow .3s; }
-  .shot:hover { transform: translateY(-3px); box-shadow: 0 14px 28px -16px #0000006b; text-decoration: none; }
-  .shot .bar { display: flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; background: #eceef0; border-bottom: 1px solid var(--line); }
-  .shot .bar i { width: 7px; height: 7px; border-radius: 50%; background: #c4c7cc; }
-  .shot .bar b { margin-left: 8px; padding: 1px 10px; border-radius: 999px; background: #fff; font: 500 .6875rem/1.5 system-ui, sans-serif; color: var(--dim); }
-  .shot img { display: block; width: 100%; aspect-ratio: 16 / 8; object-fit: cover; }
-  /* the one link style for every project and for contact */
-  .btn { display: inline-flex; margin-top: 1.25rem; padding: .55rem 1rem; border-radius: 999px; background: var(--ink); color: #fff; font-size: .8125rem; font-weight: 600; transition: background .2s; }
-  .btn:hover { background: var(--accent); text-decoration: none; }
   dd { text-align: right; font-weight: 600; }
+  /* a screenshot of each project, with a plain caption */
+  figure { margin: 0 0 1.25rem; }
+  figure img { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border: 1px solid var(--line); background: #fff; }
+  figcaption { margin-top: .4rem; font-size: .75rem; color: var(--dim); }
+  .more { display: inline-block; margin-top: 1rem; font-weight: 600; font-size: .9375rem; }
 
-  @keyframes rise { from { opacity: 0; translate: 0 1.5rem; } }
+  @keyframes rise { from { opacity: 0; translate: 0 1rem; } }
   @keyframes sink { to { opacity: 0; } }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
@@ -64,11 +63,12 @@
       .copy { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }
     }
   }
-  /* Matches `wide` in the script. In a narrow or tall window the boulder takes the top of the screen and the card fades out as it scrolls up under it. */
+  /* Matches `wide` in the script. In a narrow or tall window the boulder takes the top of the screen and the panel fades out as it scrolls up under it. */
   @media (max-width: 639px), (max-aspect-ratio: 9/10) {
     section { align-content: start; padding-top: calc(50svh + 1rem); padding-bottom: 3rem; }
     .copy { max-width: 32rem; }
-    /* shortcut: browsers without scroll-driven animations (Firefox) skip this fade and the card overlaps the climber; give the canvas an opaque band there if that matters */
+    nav span { gap: .8rem; }
+    /* shortcut: browsers without scroll-driven animations (Firefox) skip this fade and the panel overlaps the climber; give the canvas an opaque band there if that matters */
     @supports (animation-timeline: view()) {
       .copy { animation: sink linear both; animation-timeline: view(block 50svh 0px); animation-range: exit 0% exit 60%; }
     }
@@ -92,7 +92,7 @@
 <main>
   <section id="top">
     <div class="copy">
-      <p class="label">start</p>
+      <p class="label"><b>S</b>Start</p>
       <h1>han he</h1>
       <p>i'm a student at western university who climbs, follows markets, and folds proteins in a browser. every hold on this boulder is something i've done. the jump near the top is the one i'm still working on.</p>
       <p class="cue">scroll to climb ↓</p>
@@ -101,9 +101,9 @@
 
   <section id="school">
     <div class="copy">
-      <p class="label">move 1 · school</p>
+      <p class="label"><b>M1</b>School</p>
       <h2>western university.</h2>
-      <p>the first hold, and the one everything else hangs off.</p>
+      <p>where i'm studying medical science.</p>
       <dl>
         <div><dt>program</dt><dd>medical science, technology and medicine</dd></div>
         <div><dt>class of</dt><dd>2030</dd></div>
@@ -115,7 +115,7 @@
 
   <section id="markets">
     <div class="copy">
-      <p class="label">move 2 · finance and trading</p>
+      <p class="label"><b>M2</b>Finance and trading</p>
       <h2>markets.</h2>
       <p>a price chart is a route you can't preview. i enjoy finance and trading for the same reason i like a hard problem: read what's in front of you, pick a line, find out if you were right.</p>
     </div>
@@ -123,7 +123,7 @@
 
   <section id="climbing">
     <div class="copy">
-      <p class="label">move 3 · climbing</p>
+      <p class="label"><b>M3</b>Climbing</p>
       <h2>bouldering.</h2>
       <p>short climbs, no rope, all problem-solving. fall off, look again, change one thing, try again. it's why this page is a boulder, so here is the vocabulary:</p>
       <dl>
@@ -137,29 +137,29 @@
 
   <section id="projects">
     <div class="copy">
-      <a class="shot" href="https://github.com/Han5332/study-timer" tabindex="-1" aria-hidden="true">
-        <span class="bar"><i></i><i></i><i></i><b>study-timer</b></span>
+      <figure>
         <img src="previews/study-timer.jpg" alt="the study timer app: subject buttons, start and stop, and a large clock" loading="lazy" style="object-position: center">
-      </a>
-      <p class="label">move 4 · project</p>
+        <figcaption>The timer at rest. It needs its database to count.</figcaption>
+      </figure>
+      <p class="label"><b>M4</b>Project</p>
       <h2>study timer.</h2>
-      <p>a start/stop timer that logs every study session to a database, so the hours are a number instead of a feeling.</p>
+      <p>a start/stop timer that logs every study session to a database, so i can see where my study time actually goes.</p>
       <dl>
         <div><dt>built with</dt><dd>Express, MongoDB Atlas</dd></div>
         <div><dt>highlight</dt><dd>every session saved and totalled</dd></div>
         <div><dt>year</dt><dd>2025</dd></div>
       </dl>
-      <a class="btn" href="https://github.com/Han5332/study-timer">view the code ↗</a>
+      <a class="more" href="https://github.com/Han5332/study-timer">Code on GitHub</a>
     </div>
   </section>
 
   <section id="last-departure">
     <div class="copy">
-      <a class="shot" href="https://github.com/Han5332/lastdep" tabindex="-1" aria-hidden="true">
-        <span class="bar"><i></i><i></i><i></i><b>lastdep</b></span>
+      <figure>
         <img src="previews/last-departure.jpg" alt="the last departure storefront: a white t-shirt under the shop name and a shop now button" loading="lazy" style="object-position: center">
-      </a>
-      <p class="label">move 5 · project</p>
+        <figcaption>The storefront.</figcaption>
+      </figure>
+      <p class="label"><b>M5</b>Project</p>
       <h2>last departure.</h2>
       <p>an online shop, built from the ground up: a storefront, product pages, a cart, and accounts you can sign in to.</p>
       <dl>
@@ -167,43 +167,43 @@
         <div><dt>highlight</dt><dd>six pages, from storefront to sign-in</dd></div>
         <div><dt>year</dt><dd>2025</dd></div>
       </dl>
-      <a class="btn" href="https://github.com/Han5332/lastdep">view the code ↗</a>
+      <a class="more" href="https://github.com/Han5332/lastdep">Code on GitHub</a>
     </div>
   </section>
 
   <section id="folding-lab">
     <div class="copy">
-      <a class="shot" href="https://github.com/Han5332/calpha-folding-lab" tabindex="-1" aria-hidden="true">
-        <span class="bar"><i></i><i></i><i></i><b>calpha-folding-lab</b></span>
+      <figure>
         <img src="previews/folding-lab.jpg" alt="the folding lab: a list of test proteins beside a 3D model of Trp-cage folded over its real structure" loading="lazy" style="object-position: top left">
-      </a>
-      <p class="label">move 6 · project</p>
+        <figcaption>Trp-cage folded by the lab, laid over its real structure.</figcaption>
+      </figure>
+      <p class="label"><b>M6</b>Project</p>
       <h2>Cα folding lab.</h2>
-      <p>a protein-folding lab that runs entirely in the browser: it folds a chain of Cα beads with Langevin dynamics, guided by a small neural network, then scores the result against the real structure. it's the highest hold i've reached so far, and the one i jump from.</p>
+      <p>a protein-folding lab that runs entirely in the browser: it folds a chain of Cα beads with Langevin dynamics, guided by a small neural network, then scores the result against the real structure. it's the project i've put the most into.</p>
       <dl>
         <div><dt>built with</dt><dd>JavaScript, Web Workers, Python</dd></div>
         <div><dt>highlight</dt><dd>ubiquitin folded to 2.7 Å of the real structure</dd></div>
         <div><dt>year</dt><dd>2026</dd></div>
       </dl>
-      <a class="btn" href="https://github.com/Han5332/calpha-folding-lab">view the code ↗</a>
+      <a class="more" href="https://github.com/Han5332/calpha-folding-lab">Code on GitHub</a>
     </div>
   </section>
 
   <section id="the-dyno">
     <div class="copy">
-      <p class="label">the dyno · aspirations</p>
+      <p class="label"><b>M7</b>Aspirations</p>
       <h2>medical school.</h2>
-      <p>the next volume is too far to reach. you can't climb to it. you set your feet, sink, and jump. this is the move i'm working on.</p>
+      <p>the goal i'm working toward. on the wall it's the dyno: the one move you can't reach statically.</p>
       <p class="stamp">project · not sent yet</p>
     </div>
   </section>
 
   <section id="contact">
     <div class="copy">
-      <p class="label">the top · contact</p>
+      <p class="label"><b>Top</b>Contact</p>
       <h2>say hi.</h2>
-      <p>catch, swing, throw for the top, both hands on it, then drop back to the mats. that's the send i'm working toward. if you want to talk proteins, markets, or climbing:</p>
-      <a class="btn" href="https://github.com/Han5332">github · Han5332 ↗</a>
+      <p>if you want to talk proteins, markets, or climbing, i'm on github.</p>
+      <a class="more" href="https://github.com/Han5332">github.com/Han5332</a>
     </div>
   </section>
 </main>
@@ -425,7 +425,7 @@ function tag(str, [x, y], gap, alpha) {
   if (!alpha || !str) return;
   inPixels(x, y + gap, 0, () => {
     const size = Math.max(9, S * .075);
-    ctx.globalAlpha = alpha; ctx.font = `700 ${size}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = alpha; ctx.font = `700 ${size}px Archivo, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = ctx.measureText(str).width + size * .9;
     ctx.fillStyle = PAPER; ctx.fillRect(-w / 2, -size * .8, w, size * 1.6);
     ctx.strokeStyle = '#11111460'; ctx.lineWidth = 1; ctx.strokeRect(-w / 2, -size * .8, w, size * 1.6);

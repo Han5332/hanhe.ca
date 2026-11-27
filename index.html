@@ -58,6 +58,7 @@
     section { min-height: 190svh; align-content: start; }
     #the-dyno, #contact { min-height: 220svh; }
     .copy { position: sticky; top: 50svh; translate: 0 -50%; }
+    section { view-timeline: --section block; }
   }
 
   @keyframes rise { from { opacity: 0; } } /* opacity only: the wide layout uses translate to centre the pinned panel */
@@ -75,6 +76,13 @@
     /* shortcut: browsers without scroll-driven animations (Firefox) skip this fade and the panel overlaps the climber; give the canvas an opaque band there if that matters */
     @supports (animation-timeline: view()) {
       .copy { animation: sink linear both; animation-timeline: view(block 50svh 0px); animation-range: exit 0% exit 60%; }
+    }
+  }
+  /* Last, so it wins over the plain fade-in above: in the wide layout, while held, each panel drifts up a little and tips slightly, so it never sits dead still. */
+  @media (min-width: 640px) and (min-aspect-ratio: 9/10) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .copy { animation: rise linear both, drift linear both; animation-timeline: view(), --section; animation-range: entry 0% cover 22%, cover 0% cover 100%; }
+      @keyframes drift { from { translate: 0 calc(-50% + 2.5rem); rotate: .4deg; } to { translate: 0 calc(-50% - 2.5rem); rotate: -.4deg; } }
     }
   }
 </style>
@@ -286,14 +294,14 @@ const step = (a, b, go) => {
 };
 const MOVES = [
   ...P.slice(1).map((b, i) => step(P[i], b, i / 5)),
-  { win: [.18, .74], // the dyno: feet up high under the dome, sink onto straight arms, then jump across
+  { win: [0, .9], // the dyno: feet up high under the dome, sink onto straight arms, then jump across
     hip: [[0, P[6].hip], [.5, [.95, 3]], [1, APEX.hip]],
     lf: [[.62, P[6].lf], [.95, APEX.lf]],
     rf: [[.66, P[6].rf], [.95, APEX.rf]],
     lh: [[.1, P[6].lh], [.3, [1.14, 4.08], .08], [.72, [1.14, 4.08]], [1, APEX.lh]],
     rh: [[.7, P[6].rh], [1, APEX.rh]],
     lay: [[.5, [.2, 0]], [1, [.4, 0]]], air: [[.78, [0, 0]], [.97, [1, 0]]] },
-  { win: [.15, .97], // the finish, all momentum: catch the volume, swing out flat and back, use the next swing to throw for the top,
+  { win: [0, 1], // the finish, all momentum: catch the volume, swing out flat and back, use the next swing to throw for the top,
     // catch it with one hand, match, hang there, then let go and drop to the mats
     hip: [[0, APEX.hip], [.07, [2.75, 4]], [.15, [3.9, 4.5]], [.24, [2.95, 3.75]], [.3, [2.62, 3.98]], [.38, [3, 3.78]], [.46, [3.2, 4.2]], [.56, [3.38, 4.42]], [.64, [3.18, 4.36]], [.7, HANG.hip], [.88, HANG.hip], [.95, [3.25, .92], 0, fall], [.97, [3.25, .8]], [1, LAND.hip]],
     rh: [[0, APEX.rh], [.05, CATCH[1]], [.44, CATCH[1]], [.52, HANG.rh, .1], [.88, HANG.rh], [.95, [3.75, 1.8], 0, fall], [.97, [3.65, 1.1]], [1, LAND.rh]],
@@ -315,12 +323,12 @@ function along(keys, e) {
 }
 // the climber's hip, hands and feet at scroll position f (a fractional section index)
 function pose(f, t) {
-  const i = Math.min(Math.floor(f), MOVES.length - 1), m = MOVES[i], [lo, hi] = m.win || [.2, .8], e = clamp((f - i - lo) / (hi - lo)); // rest on each hold, move near the section boundary
+  const i = Math.min(Math.floor(f), MOVES.length - 1), m = MOVES[i], [lo, hi] = m.win || [0, 1], e = clamp((f - i - lo) / (hi - lo)); // slow motion: each move spreads over the whole scroll from one panel to the next
   const at = k => along(m[k], e), air = m.air ? at('air')[0] : 0, lay = m.lay ? at('lay')[0] : .2, sent = clamp((f - FLY - .96) / .03);
   const float = [Math.sin(t * .0011) * .03 * air, Math.sin(t * .0016) * .035 * air]; // hangs at the top of the jump
   const p = { air, lay };
   for (const k of ['hip', 'lh', 'rh', 'lf', 'rf']) p[k] = add(at(k), float);
-  p.hip = add(p.hip, [Math.sin(t * .0009) * .018, Math.sin(t * .002) * .012]); // shifting weight and breathing
+  p.hip = add(p.hip, [Math.sin(t * .0009) * .04, Math.sin(t * .002) * .02 + Math.sin(t * .00053) * .02]); // shifting weight, sagging and breathing
   const next = f < ZONE ? H[Math.min(Math.round(f) + 1, ZONE)] : f < FLY + .4 ? CATCH[0] : BALL;
   p.look = Math.max(-1, Math.min(1, (next[0] - p.hip[0]) * 2)); // the head turns toward the next hold
   p.rh[1] += Math.abs(Math.sin(t * .007)) * .12 * sent; // back on the mats: pump a fist
@@ -519,7 +527,7 @@ function frame(t = 0) {
   const cw = cv.clientWidth, ch = cv.clientHeight, wide = cw >= 640 && cw / ch > .9; // matches the media query in the styles
   const st = wide ? { x: cw * .44, w: cw * .56, h: ch } : { x: 0, w: cw, h: ch * .5 };
   // camera: about 6 m of wall in view, so the climber is small against it, as in a wide shot of a real wall
-  const aim = pose(f, t), ease = still || !live || t - lastT > 400 ? 1 : 1 - Math.exp(-(t - lastT) / 120); // the drawn pose trails the target a little, so limbs carry momentum instead of snapping
+  const aim = pose(f, t), ease = still || !live || t - lastT > 400 ? 1 : 1 - Math.exp(-(t - lastT) / 320); // a long trail, for a slow-motion feel // the drawn pose trails the target a little, so limbs carry momentum instead of snapping
   lastT = t;
   if (!live) live = aim;
   for (const k in aim) live[k] = typeof aim[k] === 'number' ? lerp(live[k], aim[k], ease) : [lerp(live[k][0], aim[k][0], k === 'hip' && ease < 1 ? ease * .7 : ease), lerp(live[k][1], aim[k][1], k === 'hip' && ease < 1 ? ease * .7 : ease)]; // the hips are heavier, so they trail more

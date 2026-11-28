@@ -57,11 +57,12 @@
   @media (min-width: 640px) and (min-aspect-ratio: 9/10) {
     section { min-height: 190svh; align-content: start; }
     #the-dyno, #contact { min-height: 220svh; }
-    .copy { position: sticky; top: 50svh; translate: 0 -50%; }
+    /* centred, but never above the nav: a panel taller than the window pins its top under the nav instead of losing it off screen (--h is set by the script) */
+    .copy { position: sticky; top: max(4.5rem, 50svh - var(--h, 0px) / 2); }
     section { view-timeline: --section block; }
   }
 
-  @keyframes rise { from { opacity: 0; } } /* opacity only: the wide layout uses translate to centre the pinned panel */
+  @keyframes rise { from { opacity: 0; } } /* opacity only, so it doesn't fight the drift below */
   @keyframes sink { to { opacity: 0; } }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
@@ -78,11 +79,11 @@
       .copy { animation: sink linear both; animation-timeline: view(block 50svh 0px); animation-range: exit 0% exit 60%; }
     }
   }
-  /* Last, so it wins over the plain fade-in above: in the wide layout, while held, each panel drifts up a little and tips slightly, so it never sits dead still. */
+  /* Last, so it wins over the plain fade-in above: in the wide layout, while held, each panel drifts up a little, so it never sits dead still (no tilt: rotated text renders soft). */
   @media (min-width: 640px) and (min-aspect-ratio: 9/10) and (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .copy { animation: rise linear both, drift linear both; animation-timeline: view(), --section; animation-range: entry 0% cover 22%, cover 0% cover 100%; }
-      @keyframes drift { from { translate: 0 calc(-50% + 2.5rem); rotate: .4deg; } to { translate: 0 calc(-50% - 2.5rem); rotate: -.4deg; } }
+      @keyframes drift { from { translate: 0 2.5rem; } to { translate: 0 -2.5rem; } }
     }
   }
 </style>
@@ -229,7 +230,7 @@ const cv = document.querySelector('canvas'), ctx = cv.getContext('2d');
 const secs = [...document.querySelectorAll('section')], root = document.documentElement.style;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU = Math.PI * 2, INK = '#111114', PAPER = '#f7f5ef';
-const clamp = v => Math.max(0, Math.min(1, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = k => k * k * (3 - 2 * k);
+const clamp = v => Math.max(0, Math.min(1, v)), lerp = (a, b, k) => a + (b - a) * k;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]], out = (a, d, k) => [a[0] + d[0] * k, a[1] + d[1] * k];
 const tape = (hue, lum) => `hsl(${Math.round((hue % 360 + 360) % 360)} 85% ${Math.round(lum)}%)`;
 
@@ -313,13 +314,22 @@ const MOVES = [
 console.assert(STOPS.length === secs.length && MOVES.length === secs.length - 1
   && P.every(p => Object.values(p).flat().every(Number.isFinite)), 'STOPS do not match sections');
 
+// How fast a limb passes through key k on one axis. It stops at the first and last key, at a turning point (the end of a swing)
+// and while it holds still; otherwise it keeps moving through the key instead of stopping there (a monotone cubic, so it never overshoots).
+function slope(keys, k, ax) {
+  if (k === 0 || k === keys.length - 1) return 0;
+  const [ta, a] = keys[k - 1], [tb, b] = keys[k], [tc, c] = keys[k + 1];
+  const l = (b[ax] - a[ax]) / (tb - ta), r = (c[ax] - b[ax]) / (tc - tb), m = (c[ax] - a[ax]) / (tc - ta);
+  return l * r <= 0 ? 0 : Math.sign(m) * Math.min(Math.abs(m), 3 * Math.abs(l), 3 * Math.abs(r));
+}
 // where one limb is at time e along its keyframes
 function along(keys, e) {
   let k = 0;
   while (k < keys.length - 2 && e > keys[k + 1][0]) k++;
-  const [t0, p0] = keys[k], [t1, p1, lift = 0, ease = smooth] = keys[k + 1];
-  const u = ease(clamp((e - t0) / (t1 - t0)));
-  return [lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u) + Math.sin(u * Math.PI) * lift];
+  const [t0, p0] = keys[k], [t1, p1, lift = 0, ease] = keys[k + 1], d = t1 - t0, u = clamp((e - t0) / d), arc = Math.sin(u * Math.PI) * lift;
+  if (ease) { const v = ease(u); return [lerp(p0[0], p1[0], v), lerp(p0[1], p1[1], v) + arc]; }
+  const u2 = u * u, u3 = u2 * u, h = ax => (2 * u3 - 3 * u2 + 1) * p0[ax] + (u3 - 2 * u2 + u) * d * slope(keys, k, ax) + (3 * u2 - 2 * u3) * p1[ax] + (u3 - u2) * d * slope(keys, k + 1, ax);
+  return [h(0), h(1) + arc];
 }
 // the climber's hip, hands and feet at scroll position f (a fractional section index)
 function pose(f, t) {
@@ -331,7 +341,7 @@ function pose(f, t) {
   p.hip = add(p.hip, [Math.sin(t * .0009) * .04, Math.sin(t * .002) * .02 + Math.sin(t * .00053) * .02]); // shifting weight, sagging and breathing
   const next = f < ZONE ? H[Math.min(Math.round(f) + 1, ZONE)] : f < FLY + .4 ? CATCH[0] : BALL;
   p.look = Math.max(-1, Math.min(1, (next[0] - p.hip[0]) * 2)); // the head turns toward the next hold
-  p.rh[1] += Math.abs(Math.sin(t * .007)) * .12 * sent; // back on the mats: pump a fist
+  p.rh[1] += Math.sin(t * .0035) ** 2 * .12 * sent; // back on the mats: pump a fist
   return p;
 }
 // a two-bone limb from root a toward target b: returns [joint, end]. Of the two ways the joint can bend, take the one further along `axis`.
@@ -504,7 +514,7 @@ function climber(p) {
 function board(x, y, zone, top, accent) {
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, DPR * x, DPR * y);
   ctx.fillStyle = INK; ctx.beginPath(); ctx.roundRect(0, -30, 196, 30, 6); ctx.fill();
-  ctx.font = '700 12px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = PAPER; ctx.fillText('han he', 12, -14.5);
+  ctx.font = '700 12px Archivo, system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = PAPER; ctx.fillText('han he', 12, -14.5);
   [['zone', zone, 70], ['top', top, 136]].forEach(([name, done, at]) => {
     ctx.beginPath(); ctx.roundRect(at, -22, 14, 14, 3); ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.fillStyle = accent;
     done ? ctx.fill() : ctx.stroke();
@@ -513,7 +523,7 @@ function board(x, y, zone, top, accent) {
   ctx.restore();
 }
 
-let lastAccent, lastPan, live, lastT = 0;
+let lastPan, live, vel, lastT = 0;
 function frame(t = 0) {
   const mid = scrollY + innerHeight / 2;
   // f = fractional section index at the middle of the screen
@@ -527,10 +537,16 @@ function frame(t = 0) {
   const cw = cv.clientWidth, ch = cv.clientHeight, wide = cw >= 640 && cw / ch > .9; // matches the media query in the styles
   const st = wide ? { x: cw * .44, w: cw * .56, h: ch } : { x: 0, w: cw, h: ch * .5 };
   // camera: about 6 m of wall in view, so the climber is small against it, as in a wide shot of a real wall
-  const aim = pose(f, t), ease = still || !live || t - lastT > 400 ? 1 : 1 - Math.exp(-(t - lastT) / 320); // a long trail, for a slow-motion feel // the drawn pose trails the target a little, so limbs carry momentum instead of snapping
+  // The drawn pose follows the scroll through a critically damped spring per joint, so limbs gather speed and settle instead of starting and stopping at once.
+  // The hips are heavier, so they lag more.
+  const aim = pose(f, t), dt = Math.min(t - lastT, 33) / 1000;
+  if (still || !live || t - lastT > 400) { live = aim; vel = {}; }
+  else for (const k in aim) {
+    const w = k === 'hip' ? 5 : 8, x = [].concat(live[k]), g = [].concat(aim[k]), v = vel[k] || x.map(() => 0);
+    for (let j = 0; j < x.length; j++) { v[j] += (w * w * (g[j] - x[j]) - 2 * w * v[j]) * dt; x[j] += v[j] * dt; }
+    vel[k] = v; live[k] = typeof aim[k] === 'number' ? x[0] : x;
+  }
   lastT = t;
-  if (!live) live = aim;
-  for (const k in aim) live[k] = typeof aim[k] === 'number' ? lerp(live[k], aim[k], ease) : [lerp(live[k][0], aim[k][0], k === 'hip' && ease < 1 ? ease * .7 : ease), lerp(live[k][1], aim[k][1], k === 'hip' && ease < 1 ? ease * .7 : ease)]; // the hips are heavier, so they trail more
   const p = live, lag = [(live.hip[0] - aim.hip[0]) * .6, (live.hip[1] - aim.hip[1]) * .6], pull = Math.hypot(...lag);
   p.t = t; p.flap = clamp(pull * 6); p.drag = pull > .13 ? [lag[0] * .13 / pull, lag[1] * .13 / pull] : lag; // cloth trails opposite to the way the body is moving
   S = Math.min(st.h / 6, st.w / 4.6);
@@ -556,9 +572,6 @@ function frame(t = 0) {
     if (s.kind) hold(s.at, s.kind, s.r, s.turn || 0, chalk[k]);
     if (s.at) tag(s.tag, s.at, s.r + .17, k === FLY ? 1 : chalk[k]);
   });
-  ctx.strokeStyle = INK; ctx.globalAlpha = p.air * .45; // speed lines trailing the jump
-  for (const [dx, dy] of [[-.6, -.3], [-.4, -.58], [-.15, -.8]]) line(.02, add(p.hip, [dx, dy]), add(p.hip, [dx - .4, dy - .28]));
-  ctx.globalAlpha = 1;
   climber(p);
 
   // fade the scene out toward the text so it blends into the page instead of sitting in a box
@@ -579,6 +592,8 @@ function resize() {
   if (still) frame();
 }
 addEventListener('resize', resize);
+const measure = new ResizeObserver(es => es.forEach(e => e.target.style.setProperty('--h', e.target.offsetHeight + 'px')));
+document.querySelectorAll('.copy').forEach(c => measure.observe(c));
 resize();
 // reduced motion: no idle movement, redraw only when the user scrolls
 if (still) addEventListener('scroll', () => frame(), { passive: true });
